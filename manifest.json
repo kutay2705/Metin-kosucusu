@@ -1,0 +1,16 @@
+{
+  "name": "Metin Kosucusu Online",
+  "short_name": "MetinKosucusu",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#140d08",
+  "theme_color": "#2b1d14",
+  "icons": [
+    {
+      "src": "https://flaticon.com",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

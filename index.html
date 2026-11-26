@@ -4,14 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Metin Kosucusu Online</title>
- <link rel="manifest" href="manifest.json">
+<link rel="manifest" href="manifest.json">
 <script>if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }</script>
-
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
   body {
     margin: 0; padding: 0; background: #140d08; color: #e5d3b3;
-    font-family: Georgia, serif; display: flex; flex-direction: column; height: 100vh; overflow: hidden;
+    font-family: Georgia, serif; display: flex; flex-direction: column; height: 100dvh; overflow: hidden;
   }
   #top-bar {
     background: #2b1d14; border-bottom: 2px solid #d4af37; padding: 6px 8px;
@@ -19,7 +18,7 @@
   }
   .gold { color: #ffd700; font-weight: bold; }
   .ep-color { color: #00e5ff; font-weight: bold; }
-  #canvas-wrap { flex: 1; position: relative; width: 100%; background: #1a1118; }
+  #canvas-wrap { flex: 1; position: relative; width: 100%; background: #1a1118; min-height: 150px; }
   canvas { display: block; width: 100%; height: 100%; }
   #controls {
     position: absolute; bottom: 12px; left: 0; right: 0;
@@ -115,9 +114,8 @@
 </div>
 
 <script>
-  // FIREBASE VERITABANI ADRESINIZI TIRNAK ICINE YAZIN (Ornek: "https://firebaseio.com")
   var FIREBASE_URL = "https://metin-kosu-default-rtdb.firebaseio.com/";
-  var canvas = document.getElementById('gameCanvas');
+   var canvas = document.getElementById('gameCanvas');
   var ctx = canvas.getContext('2d');
 
   function resize() {
@@ -167,16 +165,13 @@
     }
   }
 
-  // CANLI FIREBASE SENKRONIZASYONU
   function syncFirebase() {
     if (!FIREBASE_URL) return;
     var cleanUrl = FIREBASE_URL.replace(/\/$/, '');
-    // 1. Oyuncu skorunu buluta yaz
     fetch(cleanUrl + '/players/' + playerId + '.json', {
       method: 'PUT',
       body: JSON.stringify({ name: playerName, best: bestDist, guild: guildName || 'Yok', sword: swordLevel })
     }).then(function() {
-      // 2. Tum oyuncularin skorunu cek
       return fetch(cleanUrl + '/players.json');
     }).then(function(r) { return r.json(); }).then(function(data) {
       if (!data) return;
@@ -187,7 +182,6 @@
       updateUI();
     }).catch(function() {});
 
-    // 3. Ortak Lonca Kasasini senkronize et
     if (guildName) {
       fetch(cleanUrl + '/guilds/' + encodeURIComponent(guildName) + '.json')
         .then(function(r) { return r.json(); })
@@ -415,30 +409,23 @@
   }
 
   function loop() { update(); draw(); requestAnimationFrame(loop); }
+
   function updateUI() {
     document.getElementById('p-name').innerText = playerName;
-    document.getElementById('yang').innerText = yang;
-    document.getElementById('ep').innerText = ep;
-    document.getElementById('hp').innerText = hp;
-    document.getElementById('dist').innerText = Math.floor(dist);
-    document.getElementById('best-dist').innerText = bestDist;
-    document.getElementById('scroll-cnt').innerText = scrolls;
-
+    document.getElementById('yang').innerText = yang; document.getElementById('ep').innerText = ep;
+    document.getElementById('hp').innerText = hp; document.getElementById('dist').innerText = Math.floor(dist);
+    document.getElementById('best-dist').innerText = bestDist; document.getElementById('scroll-cnt').innerText = scrolls;
     var swordEl = document.getElementById('sword-name');
     swordEl.innerText = 'Dolunay +' + swordLevel;
     swordEl.style.color = swordLevel === 9 ? '#00ffff' : '#e5d3b3';
-    document.getElementById('dmg').innerText = getTotalDmg();
-    document.getElementById('cost').innerText = (swordLevel + 1) * 100;
+    document.getElementById('dmg').innerText = getTotalDmg(); document.getElementById('cost').innerText = (swordLevel + 1) * 100;
 
     if (guildName) {
-      document.getElementById('guild-create-view').style.display = 'none';
-      document.getElementById('guild-manage-view').style.display = 'flex';
-      document.getElementById('guild-title').innerText = '[' + guildName + ']';
-      document.getElementById('guild-lvl').innerText = guildLvl;
+      document.getElementById('guild-create-view').style.display = 'none'; document.getElementById('guild-manage-view').style.display = 'flex';
+      document.getElementById('guild-title').innerText = '[' + guildName + ']'; document.getElementById('guild-lvl').innerText = guildLvl;
       document.getElementById('guild-bank').innerText = guildBank;
       document.getElementById('guild-bonus').innerText = guildLvl * 5;
     }
-
     if (onlineScores.length > 0) {
       var html = '';
       for (var s = 0; s < onlineScores.length; s++) {
@@ -449,7 +436,6 @@
       document.getElementById('rank-list').innerHTML = '1. ' + playerName + ' (' + (guildName || 'Loncasiz') + ') - ' + bestDist + 'm<br><span style="color:#a89070;">(Canli tablo icin Firebase URL girin)</span>';
     }
   }
-
 
   function upgradeSword() {
     if (swordLevel >= 9) return showMsg('Zaten +9!', '#00ffff');
@@ -465,5 +451,5 @@
   }
 
   function showMsg(text, color) { var m = document.getElementById('global-msg'); m.innerText = text; m.style.color = color; }
-function restartGame() { hp = 100; dist = 0; entities = []; platforms = []; items = []; gameOver = false; showMsg('Yeni kosu basladi!', '#ffd700'); }
-syncFirebase(); loop();
+  function restartGame() { hp = 100; dist = 0; entities = []; platforms = []; items = []; gameOver = false; showMsg('Yeni kosu basladi!', '#ffd700'); }
+resize(); updateUI(); syncFirebase(); loop();

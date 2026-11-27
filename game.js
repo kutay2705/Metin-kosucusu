@@ -40,67 +40,6 @@ function saveData() {
   localStorage.setItem('m_gname', guildName); localStorage.setItem('m_gbank', guildBank);
   localStorage.setItem('m_glvl', guildLvl);
 }
-
-function changePlayerName() {
-  var newName = prompt('Yeni Savasci Adinizi Girin:', playerName);
-  if (newName && newName.trim().length >= 2) {
-    playerName = newName.trim().slice(0, 12);
-    saveData(); updateUI(); syncFirebase();
-    showMsg('Ismin ' + playerName + ' oldu!', '#00ff00');
-  }
-}
-
-function syncFirebase() {
-  if (!FIREBASE_URL) return;
-  var cleanUrl = FIREBASE_URL.replace(/\/$/, '');
-  fetch(cleanUrl + '/players/' + playerId + '.json', {
-    method: 'PUT',
-    body: JSON.stringify({ name: playerName, best: bestDist, guild: guildName || 'Yok', sword: swordLevel })
-  }).then(function() { return fetch(cleanUrl + '/players.json'); })
-    .then(function(r) { return r.json(); })
-    .then(function(data) {
-      if (!data) return;
-      var arr = [];
-      for (var k in data) arr.push(data[k]);
-      arr.sort(function(a, b) { return b.best - a.best; });
-      onlineScores = arr.slice(0, 3);
-      updateUI();
-    }).catch(function() {});
-
-  if (guildName) {
-    fetch(cleanUrl + '/guilds/' + encodeURIComponent(guildName) + '.json')
-      .then(function(r) { return r.json(); })
-      .then(function(gData) {
-        if (gData && typeof gData.bank === 'number') {
-          guildBank = gData.bank;
-          guildLvl = Math.max(1, Math.floor(guildBank / 300) + 1);
-          saveData(); updateUI();
-        }
-      }).catch(function() {});
-  }
-}
-
-function updateCloudGuildBank(delta) {
-  guildBank = Math.max(0, guildBank + delta);
-  guildLvl = Math.max(1, Math.floor(guildBank / 300) + 1);
-  saveData();
-  if (!FIREBASE_URL || !guildName) return;
-  var cleanUrl = FIREBASE_URL.replace(/\/$/, '');
-  fetch(cleanUrl + '/guilds/' + encodeURIComponent(guildName) + '.json', {
-    method: 'PUT',
-    body: JSON.stringify({ bank: guildBank, lastBy: playerName })
-  }).then(function() { syncFirebase(); }).catch(function() {});
-}
-
-function switchTab(tabId, el) {
-  var tabs = document.querySelectorAll('.tab');
-  var contents = document.querySelectorAll('.tab-content');
-  for (var i = 0; i < tabs.length; i++) tabs[i].style.color = '#a89070';
-  for (var j = 0; j < contents.length; j++) contents[j].style.display = 'none';
-  el.style.color = '#ffd700';
-  document.getElementById('tab-' + tabId).style.display = 'flex';
-  syncFirebase(); updateUI();
-}
 function watchRewardedAd() {
   isPaused = true;
   var modal = document.getElementById('ad-modal'), timerEl = document.getElementById('ad-timer'), sec = 5;
@@ -180,7 +119,6 @@ function spawnPlatformAndItems() {
 function addParticles(x, y, color) {
   for (var i = 0; i < 8; i++) particles.push({ x: x, y: y, vx: (Math.random() - 0.5) * 6, vy: (Math.random() - 1) * 6, life: 20, color: color });
 }
-
 function update() {
   if (helpCooldown > 0) helpCooldown--;
   if (gameOver || isPaused) return;
@@ -281,15 +219,117 @@ function draw() {
   ctx.fillStyle = '#222222'; ctx.fillRect(player.x + 6, player.y + 34, 7, 14); ctx.fillRect(player.x + 17, player.y + 34, 7, 14);
   ctx.fillStyle = '#e5c29f'; ctx.fillRect(player.x + 7, player.y, 16, 14);
   ctx.fillStyle = '#d4af37'; ctx.fillRect(player.x + 6, player.y + 3, 18, 3);
-if (yang < cost) return showMsg('Yeterli Yang yok!', '#ff4444');
-var useScroll = document.getElementById('use-scroll').checked;
-if (useScroll && scrolls <= 0) return showMsg('Kutsama Kagidin kalmadi!', '#ff4444');
-yang -= cost; if (useScroll) scrolls--;
-if (Math.random() <= Math.max(0.25, 0.95 - swordLevel * 0.08)) { swordLevel++; showMsg('Basarili! Dolunay +' + swordLevel + ' oldu!', '#00ff00'); }
-else if (useScroll) showMsg('Basarisiz ama Kutsama Kagidi esyayi korudu!', '#00e5ff');
-else { swordLevel = Math.max(0, swordLevel - 1); showMsg('Demirci esyayi yakti! Seviye dustu.', '#ff4444'); }
-saveData(); syncFirebase(); updateUI();
+  ctx.fillStyle = swordLevel === 9 ? '#00ffff' : '#e0e0e0';
+  if (player.attacking) ctx.fillRect(player.x + player.w - 2, player.y + 18, 46, 7);
+  else ctx.fillRect(player.x + player.w - 4, player.y + 4, 5, 26);
+
+  for (var i = 0; i < entities.length; i++) {
+    var e = entities[i]; ctx.fillStyle = e.type === 'mob' ? '#4a7023' : (e.type === 'metin' ? '#2b190e' : '#a31621');
+    ctx.fillRect(e.x, e.y, e.w, e.h);
+    if (e.type === 'metin') { ctx.strokeStyle = '#ffd700'; ctx.strokeRect(e.x, e.y, e.w, e.h); }
+  }
+  for (var k = 0; k < particles.length; k++) { ctx.fillStyle = particles[k].color; ctx.fillRect(particles[k].x, particles[k].y, 4, 4); }
 }
+
+function loop() { update(); draw(); requestAnimationFrame(loop); }
+
+function updateUI() {
+  document.getElementById('p-name').innerText = playerName;
+  document.getElementById('yang').innerText = yang; document.getElementById('ep').innerText = ep;
+  document.getElementById('hp').innerText = hp; document.getElementById('dist').innerText = Math.floor(dist);
+  document.getElementById('best-dist').innerText = bestDist; document.getElementById('scroll-cnt').innerText = scrolls;
+  var swordEl = document.getElementById('sword-name');
+  swordEl.innerText = 'Dolunay +' + swordLevel;
+  swordEl.style.color = swordLevel === 9 ? '#00ffff' : '#e5d3b3';
+  document.getElementById('dmg').innerText = getTotalDmg(); document.getElementById('cost').innerText = (swordLevel + 1) * 100;
+
+  if (guildName) {
+    document.getElementById('guild-create-view').style.display = 'none'; document.getElementById('guild-manage-view').style.display = 'flex';
+    document.getElementById('guild-title').innerText = '[' + guildName + ']'; document.getElementById('guild-lvl').innerText = guildLvl;
+    document.getElementById('guild-bank').innerText = guildBank; document.getElementById('guild-bonus').innerText = guildLvl * 5;
+  }
+  if (onlineScores.length > 0) {
+    var html = '';
+    for (var s = 0; s < onlineScores.length; s++) html += (s + 1) + '. [' + onlineScores[s].guild + '] ' + onlineScores[s].name + ' - ' + onlineScores[s].best + 'm<br>';
+    document.getElementById('rank-list').innerHTML = html;
+  } else {
+    document.getElementById('rank-list').innerHTML = '1. ' + playerName + ' (' + (guildName || 'Loncasiz') + ') - ' + bestDist + 'm<br><span style="color:#a89070;">(Canli tablo icin Firebase URL girin)</span>';
+  }
+}
+
+function upgradeSword() {
+  if (swordLevel >= 9) return showMsg('Zaten +9!', '#00ffff');
+  var cost = (swordLevel + 1) * 100;
+  if (yang < cost) return showMsg('Yeterli Yang yok!', '#ff4444');
+  var useScroll = document.getElementById('use-scroll').checked;
+  if (useScroll && scrolls <= 0) return showMsg('Kutsama Kagidin kalmadi!', '#ff4444');
+  yang -= cost; if (useScroll) scrolls--;
+  if (Math.random() <= Math.max(0.25, 0.95 - swordLevel * 0.08)) { swordLevel++; showMsg('Basarili! Dolunay +' + swordLevel + ' oldu!', '#00ff00'); }
+  else if (useScroll) showMsg('Basarisiz ama Kutsama Kagidi esyayi korudu!', '#00e5ff');
+  else { swordLevel = Math.max(0, swordLevel - 1); showMsg('Demirci esyayi yakti! Seviye dustu.', '#ff4444'); }
+  saveData(); syncFirebase(); updateUI();
+}
+
 function showMsg(text, color) { var m = document.getElementById('global-msg'); m.innerText = text; m.style.color = color; }
 function restartGame() { hp = 100; dist = 0; entities = []; platforms = []; items = []; gameOver = false; showMsg('Yeni kosu basladi!', '#ffd700'); }
 resize(); updateUI(); syncFirebase(); loop();
+function changePlayerName() {
+  var newName = prompt('Yeni Savasci Adinizi Girin:', playerName);
+  if (newName && newName.trim().length >= 2) {
+    playerName = newName.trim().slice(0, 12);
+    saveData(); updateUI(); syncFirebase();
+    showMsg('Ismin ' + playerName + ' oldu!', '#00ff00');
+  }
+}
+
+function syncFirebase() {
+  if (!FIREBASE_URL) return;
+  var cleanUrl = FIREBASE_URL.replace(/\/$/, '');
+  fetch(cleanUrl + '/players/' + playerId + '.json', {
+    method: 'PUT',
+    body: JSON.stringify({ name: playerName, best: bestDist, guild: guildName || 'Yok', sword: swordLevel })
+  }).then(function() { return fetch(cleanUrl + '/players.json'); })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (!data) return;
+      var arr = [];
+      for (var k in data) arr.push(data[k]);
+      arr.sort(function(a, b) { return b.best - a.best; });
+      onlineScores = arr.slice(0, 3);
+      updateUI();
+    }).catch(function() {});
+
+  if (guildName) {
+    fetch(cleanUrl + '/guilds/' + encodeURIComponent(guildName) + '.json')
+      .then(function(r) { return r.json(); })
+      .then(function(gData) {
+        if (gData && typeof gData.bank === 'number') {
+          guildBank = gData.bank;
+          guildLvl = Math.max(1, Math.floor(guildBank / 300) + 1);
+          saveData(); updateUI();
+        }
+      }).catch(function() {});
+  }
+}
+
+function updateCloudGuildBank(delta) {
+  guildBank = Math.max(0, guildBank + delta);
+  guildLvl = Math.max(1, Math.floor(guildBank / 300) + 1);
+  saveData();
+  if (!FIREBASE_URL || !guildName) return;
+  var cleanUrl = FIREBASE_URL.replace(/\/$/, '');
+  fetch(cleanUrl + '/guilds/' + encodeURIComponent(guildName) + '.json', {
+    method: 'PUT',
+    body: JSON.stringify({ bank: guildBank, lastBy: playerName })
+  }).then(function() { syncFirebase(); }).catch(function() {});
+}
+
+function switchTab(tabId, el) {
+  var tabs = document.querySelectorAll('.tab');
+  var contents = document.querySelectorAll('.tab-content');
+  for (var i = 0; i < tabs.length; i++) tabs[i].style.color = '#a89070';
+  for (var j = 0; j < contents.length; j++) contents[j].style.display = 'none';
+  el.style.color = '#ffd700';
+  document.getElementById('tab-' + tabId).style.display = 'flex';
+  syncFirebase(); updateUI();
+}

@@ -1,4 +1,4 @@
-var FIREBASE_URL = "";
+var FIREBASE_URL = "https://metin-kosu-default-rtdb.firebaseio.com/";
 
 var canvas = document.getElementById('gameCanvas');
 var ctx = canvas.getContext('2d');

@@ -1,6 +1,8 @@
 {
+  "id": "com.kutay2705.metinkosucusu",
   "name": "Metin Kosucusu Online",
   "short_name": "MetinKosucusu",
+  "description": "Eski RPG atmosferinde metin taslarini kir, kilicina arti bas, loncani kur ve siralamada zirveye cik!",
   "start_url": "./index.html",
   "display": "fullscreen",
   "orientation": "portrait",
@@ -8,9 +10,15 @@
   "theme_color": "#2b1d14",
   "icons": [
     {
+      "src": "https://githubusercontent.com",
+      "sizes": "72x72",
+      "type": "image/png"
+    },
+    {
       "src": "https://flaticon.com",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }

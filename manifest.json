@@ -10,12 +10,7 @@
   "theme_color": "#2b1d14",
   "icons": [
     {
-      "src": "https://githubusercontent.com",
-      "sizes": "72x72",
-      "type": "image/png"
-    },
-    {
-      "src": "https://flaticon.com",
+      "src": "icon.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
